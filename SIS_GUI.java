@@ -4,7 +4,11 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 // student class
+
 class Student {
 
     int id;
@@ -36,26 +40,36 @@ public final class SIS_GUI extends JFrame {
 
     ArrayList<Student> students = new ArrayList<>();
     ArrayList<Course> courses = new ArrayList<>();
-
+    HashMap<Integer, Student> studentIndex = new HashMap<>();
     JTable studentTable, courseTable;
     DefaultTableModel studentModel, courseModel;
 
     JTextField studentIdField, studentNameField;
     JTextField courseCodeField, courseNameField, seatsField;
     JTextField regStudentIdField, regCourseCodeField;
+    private PopupMenu ClearBtn;
 
     public SIS_GUI() {
         setTitle("Student Information System - SIS");
         setSize(900, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        students.add(new Student(1001, "Lana"));
-        students.add(new Student(1002, "Ahmad"));
-        students.add(new Student(1003, "Sara"));
+        JOptionPane.showMessageDialog(
+                this,
+                "Welcome Student!\nWelcome to Student Information System (SIS)\nDeveloped by: Lana Bushnaq",
+                "Welcome",
+                JOptionPane.INFORMATION_MESSAGE);
+
+        for (int i = 1; i <= 1000; i++) {
+            students.add(new Student(i, "Student " + i));
+            for (Student s : students) {
+                studentIndex.put(s.id, s);
+            }
+        }
+
         courses.add(new Course("CS101", "Programming", 2));
         courses.add(new Course("CS102", "Database", 1));
         courses.add(new Course("CS103", "Networks", 0));
-
         JTabbedPane tabs = new JTabbedPane();
 
         tabs.add("Students", createStudentPanel());
@@ -73,7 +87,7 @@ public final class SIS_GUI extends JFrame {
         studentTable = new JTable(studentModel);
         panel.add(new JScrollPane(studentTable), BorderLayout.CENTER);
 
-        JPanel form = new JPanel(new GridLayout(2, 5, 10, 10));
+        JPanel form = new JPanel(new GridLayout(2, 6, 10, 10));
         studentIdField = new JTextField();
         studentNameField = new JTextField();
 
@@ -81,7 +95,9 @@ public final class SIS_GUI extends JFrame {
         JButton updateBtn = new JButton("Update Student");
         JButton deleteBtn = new JButton("Delete Student");
         JButton searchBtn = new JButton("Search Student");
+        JButton clearBtn = new JButton("clear");
         form.add(new JLabel("Student ID:"));
+
         form.add(studentIdField);
         form.add(new JLabel("Student Name:"));
         form.add(studentNameField);
@@ -89,12 +105,18 @@ public final class SIS_GUI extends JFrame {
         form.add(updateBtn);
         form.add(deleteBtn);
         form.add(searchBtn);
+        form.add(clearBtn);
         panel.add(form, BorderLayout.SOUTH);
 
         addBtn.addActionListener(e -> addStudent());
         updateBtn.addActionListener(e -> updateStudent());
         deleteBtn.addActionListener(e -> deleteStudent());
         searchBtn.addActionListener(e -> searchStudent());
+        // Clear input fields
+        clearBtn.addActionListener(e -> {
+            studentIdField.setText("");
+            studentNameField.setText("");
+        });
         return panel;
     }
 
@@ -113,7 +135,7 @@ public final class SIS_GUI extends JFrame {
         JButton addBtn = new JButton("Add Course");
         JButton updateBtn = new JButton("Update Course");
         JButton deleteBtn = new JButton("Delete Course");
-
+        JButton clearBtn = new JButton("Clear");
         form.add(new JLabel("Course Code:"));
         form.add(courseCodeField);
         form.add(new JLabel("Course Name:"));
@@ -175,7 +197,7 @@ public final class SIS_GUI extends JFrame {
         int low = 0, high = students.size() - 1;
 
         while (low <= high) {
-          int mid = (low + high) / 2;
+            int mid = (low + high) / 2;
 
             if (students.get(mid).id == id) {
                 return mid;
@@ -189,7 +211,12 @@ public final class SIS_GUI extends JFrame {
         return -1;
     }
 
-   int binarySearchCourse(String code) {
+    Student improvedSearchStudent(int id) {
+        return studentIndex.get(id);
+
+    }
+
+    int binarySearchCourse(String code) {
         sortCourses();
         int low = 0, high = courses.size() - 1;
 
@@ -213,7 +240,12 @@ public final class SIS_GUI extends JFrame {
         try {
             int id = Integer.parseInt(studentIdField.getText());
             String name = studentNameField.getText();
-
+            //  Check empty student name
+            if (name.trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                        "Student name cannot be empty.");
+                return;
+            }
             if (binarySearchStudent(id) != -1) {
                 JOptionPane.showMessageDialog(this, "Student already exists.");
                 return;
@@ -254,7 +286,15 @@ public final class SIS_GUI extends JFrame {
                 JOptionPane.showMessageDialog(this, "Student not found.");
                 return;
             }
+            int confirm = JOptionPane.showConfirmDialog(
+                    this,
+                    "Are you sure you want to delete this student?",
+                    "Confirm Delete",
+                    JOptionPane.YES_NO_OPTION);
 
+            if (confirm != JOptionPane.YES_OPTION) {
+                return;
+            }
             students.remove(index);
             refreshTables();
             JOptionPane.showMessageDialog(this, "Student deleted successfully.");
@@ -306,13 +346,23 @@ public final class SIS_GUI extends JFrame {
         int index = binarySearchCourse(code);
 
         if (index == -1) {
-            JOptionPane.showMessageDialog(this, "Course not found.");
+            JOptionPane.showMessageDialog(this, "Student not found.");
             return;
         }
 
-        courses.remove(index);
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to delete this student?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION);
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        students.remove(index);
         refreshTables();
-        JOptionPane.showMessageDialog(this, "Course deleted successfully.");
+        JOptionPane.showMessageDialog(this, "Student deleted successfully.");
     }
 
     void registerStudentInCourse() {
@@ -347,9 +397,11 @@ public final class SIS_GUI extends JFrame {
 
             student.courses.add(course.code);
             course.seats--;
-
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Course registered successfully.\nRemaining Seats: "
+                    + course.seats);
             refreshTables();
-            JOptionPane.showMessageDialog(this, "Course registered successfully.");
 
         } catch (HeadlessException | NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Please enter valid registration data.");
@@ -376,34 +428,28 @@ public final class SIS_GUI extends JFrame {
     }
 
     private void searchStudent() {
-
         try {
-
             int id = Integer.parseInt(studentIdField.getText());
 
-            int index = binarySearchStudent(id);
+            long startTime = System.nanoTime();
+            Student student = improvedSearchStudent(id);
+            long endTime = System.nanoTime();
 
-            if (index == -1) {
+            System.out.println("Improved Search Time = "
+                    + (endTime - startTime) + " ns");
 
+            if (student == null) {
                 JOptionPane.showMessageDialog(this,
                         "Student not found");
-
             } else {
-
-                Student s = students.get(index);
-
                 JOptionPane.showMessageDialog(this,
-                        """
-Student Found!
-                    
-ID: """ + s.id
-                        + "\nName: " + s.name
-                        + "\nCourses: " + s.courses);
-
+                        "Student Found!\n"
+                        + "ID: " + student.id
+                        + "\nName: " + student.name
+                        + "\nCourses: " + student.courses);
             }
 
         } catch (HeadlessException | NumberFormatException e) {
-
             JOptionPane.showMessageDialog(this,
                     "Please enter valid Student ID");
         }
